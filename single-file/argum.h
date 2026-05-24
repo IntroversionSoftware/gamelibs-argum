@@ -68,8 +68,8 @@
     #endif
 #endif
 
-#ifndef HEADER_ARGUM_UBMRELLA_INCLUDED
-#define HEADER_ARGUM_UBMRELLA_INCLUDED
+#ifndef HEADER_ARGUM_UMBRELLA_INCLUDED
+#define HEADER_ARGUM_UMBRELLA_INCLUDED
 
 #ifndef HEADER_ARGUM_PARSER_H_INCLUDED
 #define HEADER_ARGUM_PARSER_H_INCLUDED
@@ -2340,7 +2340,7 @@ namespace Argum {
             }
 
             auto allowAbbreviation(bool value) & -> Settings & {
-                m_allowAbrreviation = value;
+                m_allowAbbreviation = value;
                 return *this;
             }
 
@@ -2385,7 +2385,7 @@ namespace Argum {
             FlatMap<PrefixId, PrefixType> m_prefixTypes;
             FlatSet<CharType> m_valueDelimiters;
             PrefixId m_lastPrefixId = 0;
-            bool m_allowAbrreviation = true;
+            bool m_allowAbbreviation = true;
         };
         
     public:
@@ -2398,7 +2398,7 @@ namespace Argum {
             this->m_prefixes = std::move(settings.m_prefixes);
             this->m_prefixTypes = std::move(settings.m_prefixTypes);
             this->m_valueDelimiters = std::move(settings.m_valueDelimiters);
-            this->m_allowAbrreviation = settings.m_allowAbrreviation;
+            this->m_allowAbbreviation = settings.m_allowAbbreviation;
         }
 
         auto add(const OptionNames & names)  {
@@ -2557,7 +2557,7 @@ namespace Argum {
             }
             auto & longsMap = mapIt->value();
 
-            if (this->m_allowAbrreviation) {
+            if (this->m_allowAbbreviation) {
                 const auto & [first, last] = findMatchOrMatchingPrefixRange(longsMap, name);
                 if (last - first == 1) {
                     return this->callHandler(std::forward<Func>(handler), OptionToken{argIdx, first->value(), std::move(usedName), std::move(arg)});
@@ -2695,7 +2695,7 @@ namespace Argum {
             }
             auto & multiShortsMap = mapIt->value();
 
-            if (this->m_allowAbrreviation) {
+            if (this->m_allowAbbreviation) {
                 const auto & [first, last] = findMatchOrMatchingPrefixRange(multiShortsMap, name);
                 if (last != first) {
                     StringType usedName(option.data(), name.data() + name.size());
@@ -2813,7 +2813,7 @@ namespace Argum {
         FlatMap<PrefixId, FlatMap<StringType, NameIndex>> m_multiShorts;
         FlatMap<PrefixId, FlatMap<StringType, NameIndex>> m_longs;
 
-        bool m_allowAbrreviation = true;
+        bool m_allowAbbreviation = true;
     };
 
     ARGUM_DECLARE_FRIENDLY_NAMES(Tokenizer)
