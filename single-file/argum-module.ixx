@@ -3005,7 +3005,7 @@ namespace Argum {
         };
 
     public:
-        BasicResponseFileReader(char prefix) {
+        BasicResponseFileReader(CharType prefix) {
             m_prefixes.emplace_back(1, prefix);
         }
         BasicResponseFileReader(StringType prefix) {
