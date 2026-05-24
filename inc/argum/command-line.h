@@ -55,7 +55,7 @@ namespace Argum {
         BasicResponseFileReader(char prefix) {
             m_prefixes.emplace_back(1, prefix);
         }
-        BasicResponseFileReader(StringType prefix): m_prefixes(1, prefix) {
+        BasicResponseFileReader(StringType prefix) {
             m_prefixes.emplace_back(std::move(prefix));
         }
         BasicResponseFileReader(std::initializer_list<StringType> prefixes): m_prefixes(prefixes) {
