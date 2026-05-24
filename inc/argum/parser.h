@@ -566,33 +566,33 @@ namespace Argum {
             return HelpFormatter(*this, progName, layout).formatUsage(subCommand, colorizer);
         }
 
-        auto formatHelp(StringViewType progName) {
+        auto formatHelp(StringViewType progName) const {
             return this->formatHelp(progName, {}, HelpFormatter::defaultLayout.width, {});
         }
 
-        auto formatHelp(StringViewType progName, unsigned width) {
+        auto formatHelp(StringViewType progName, unsigned width) const {
             return this->formatHelp(progName, {}, width, {});
         }
 
-        auto formatHelp(StringViewType progName, const Colorizer & colorizer) {
+        auto formatHelp(StringViewType progName, const Colorizer & colorizer) const {
             return this->formatHelp(progName, {}, HelpFormatter::defaultLayout.width, colorizer);
         }
 
-        auto formatHelp(StringViewType progName, unsigned width, const Colorizer & colorizer) {
+        auto formatHelp(StringViewType progName, unsigned width, const Colorizer & colorizer) const {
             return this->formatHelp(progName, {}, width, colorizer);
         }
 
-        auto formatHelp(StringViewType progName, std::optional<StringType> subCommand) {
+        auto formatHelp(StringViewType progName, std::optional<StringType> subCommand) const {
             return this->formatHelp(progName, subCommand, HelpFormatter::defaultLayout.width, {});
         }
 
         auto formatHelp(StringViewType progName, std::optional<StringType> subCommand,
-                        unsigned width) {
+                        unsigned width) const {
             return this->formatHelp(progName, subCommand, width, {});
         }
 
         auto formatHelp(StringViewType progName, std::optional<StringType> subCommand,
-                        const Colorizer & colorizer) {
+                        const Colorizer & colorizer) const {
             return this->formatHelp(progName, subCommand, HelpFormatter::defaultLayout.width, colorizer);
         }
 
