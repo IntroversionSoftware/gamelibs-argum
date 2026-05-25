@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+### Fixed
+- Typo in ambiguous option error message
+- `formatHelp` is now `const` as it should have been
+- `WResponseFileReader` constructor now correctly accepts `wchar_t` rather than `char`
+
+### Added
+- `ResponseFileReader` now detects recursive response file referral and bails out with an error
+
+
 ## [2.9] - 2026-05-13
 
 ### Fixed
