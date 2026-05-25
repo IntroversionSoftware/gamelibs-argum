@@ -159,10 +159,13 @@ if (${CMAKE_SYSTEM_NAME} STREQUAL Android)
         set(ANDROID_LD_LIBRARY_PATH /apex/com.android.art/lib64:/apex/com.android.runtime/lib64)
     endif()
 
-    set(ANDROID_ARTIFACTS 
+    set(ANDROID_EXECUTABLES
         test
         test_expected
         test_nothrow
+    )
+    set(ANDROID_ARTIFACTS 
+
         ${CMAKE_CURRENT_LIST_DIR}/response.txt
         ${CMAKE_CURRENT_LIST_DIR}/response1.txt
         ${CMAKE_CURRENT_LIST_DIR}/response-recursive.txt
@@ -170,9 +173,13 @@ if (${CMAKE_SYSTEM_NAME} STREQUAL Android)
     )
 
     list(APPEND TEST_COMMAND COMMAND ${ADB} shell mkdir -p ${ANDROID_TEST_DIR}/data)
-    foreach(artifact ${ANDROID_ARTIFACTS})
+    foreach(artifact ${ANDROID_EXECUTABLES})
         list(APPEND TEST_COMMAND COMMAND ${ADB} push ${artifact} ${ANDROID_TEST_DIR})
     endforeach()
+    foreach(artifact ${ANDROID_ARTIFACTS})
+        list(APPEND TEST_COMMAND COMMAND ${ADB} push ${artifact} ${ANDROID_TEST_DIR}/data)
+    endforeach()
+    
     list(APPEND TEST_COMMAND COMMAND ${ADB} shell \"cd ${ANDROID_TEST_DIR} && LD_LIBRARY_PATH=${ANDROID_LD_LIBRARY_PATH} ./test\")
     list(APPEND TEST_COMMAND COMMAND ${ADB} shell \"cd ${ANDROID_TEST_DIR} && LD_LIBRARY_PATH=${ANDROID_LD_LIBRARY_PATH} ./test_expected\")
     list(APPEND TEST_COMMAND COMMAND ${ADB} shell \"cd ${ANDROID_TEST_DIR} && LD_LIBRARY_PATH=${ANDROID_LD_LIBRARY_PATH} ./test_nothrow\")
