@@ -3884,13 +3884,14 @@ namespace Argum {
                 constexpr auto argumentKind = BasicOption::template argumentKindOf<HandlerType>();
                 auto colorArg = forUsage ? colorizer.optionArgInUsage(this->m_argName) : colorizer.optionArg(this->m_argName);
                 if constexpr (argumentKind == ArgumentKind::Optional) {
-                    if (this->m_requireAttachedArgument)
+                    if (this->m_requireAttachedArgument) {
                         if (forLongName)
                             ret.append({brop, eq});
                         else
                             ret.append({brop});
-                    else
+                    } else {
                         ret.append({space, brop});
+                    }
                     ret.append(colorArg).append({brcl});
                 } else if constexpr (argumentKind == ArgumentKind::Required)  {
                     if (this->m_requireAttachedArgument) {
