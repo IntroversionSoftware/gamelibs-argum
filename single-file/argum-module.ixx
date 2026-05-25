@@ -4727,7 +4727,7 @@ namespace Argum {
 
         template<StringLikeOf<Char> First, StringLikeOf<Char>... Rest>
         auto addChoice(First && first, Rest && ...rest) {
-            StringType exp = this->escape(std::forward<First>(first));
+            StringType exp = this->escape(first);
             if (!this->m_description.empty())
                 this->m_description += Messages::listJoiner();
             this->m_description += std::forward<First>(first);
