@@ -88,6 +88,80 @@ TEST_CASE( "Wide response file" ) {
     CHECK(expanded == vector<wstring>{L"first", L"foo", L"bar", L"hello", L"world", L"baz", L"last"});
 }
 
+TEST_CASE( "Recursive narrow response file" ) {
+    auto readFromMyDir = [&](string && line, auto out) {
+        trimInPlace(line);
+        if (line.empty())
+            return;
+        if (line[0] == '@') {
+            *out = "@" + filesystem::canonical(myDir / line.substr(1)).string();
+        } else {
+            *out = std::move(line);
+        }
+    };
+
+    auto respFile = myDir / "response-recursive.txt";
+    auto respArg = "@" + respFile.string();
+
+    const char * argv[] = {"prog", "first", respArg.c_str(), "last"};
+    const auto args = makeArgSpan(int(std::size(argv)), (char**)argv);
+
+    #ifndef ARGUM_NO_THROW
+        CHECK_THROWS_WITH(ARGUM_EXPECTED_VALUE(ResponseFileReader('@').expand(args, readFromMyDir)),
+                ("response file \""s + 
+                    filesystem::canonical(myDir / "response-recursive.txt").string() +
+                    "\" is recursively referred from \"" +
+                    filesystem::canonical(myDir / "response-recursive1.txt").string() + "\""s).c_str());
+    #else
+        auto err = ResponseFileReader('@').expand(args, readFromMyDir).error();;
+        CHECK(err);
+        if (!err) abort();
+        CHECK(err->message() == 
+              "response file \""s + 
+                    filesystem::canonical(myDir / "response-recursive.txt").string() +
+                    "\" is recursively referred from \"" +
+                    filesystem::canonical(myDir / "response-recursive1.txt").string() + "\""s);
+    #endif
+
+}
+
+TEST_CASE( "Recursive wide response file" ) {
+    auto readFromMyDir = [&](wstring && line, auto out) {
+        trimInPlace(line);
+        if (line.empty())
+            return;
+        if (line[0] == L'@') {
+            *out = L"@" + filesystem::canonical(myDir / line.substr(1)).wstring();
+        } else {
+            *out = std::move(line);
+        }
+    };
+
+    auto respFile = myDir / "response-recursive.txt";
+    auto respArg = L"@" + respFile.wstring();
+
+    const wchar_t * argv[] = {L"prog", L"first", respArg.c_str(), L"last"};
+    const auto args = makeArgSpan(int(std::size(argv)), (wchar_t**)argv);
+
+    #ifndef ARGUM_NO_THROW
+        CHECK_THROWS_WITH(ARGUM_EXPECTED_VALUE(WResponseFileReader(L'@').expand(args, readFromMyDir)),
+                ("response file \""s + 
+                    filesystem::canonical(myDir / "response-recursive.txt").string() +
+                    "\" is recursively referred from \"" +
+                    filesystem::canonical(myDir / "response-recursive1.txt").string() + "\""s).c_str());
+    #else
+        auto err = WResponseFileReader(L'@').expand(args, readFromMyDir).error();;
+        CHECK(err);
+        if (!err) abort();
+        CHECK(err->message() == 
+              L"response file \""s + 
+                    filesystem::canonical(myDir / "response-recursive.txt").wstring() +
+                    L"\" is recursively referred from \"" +
+                    filesystem::canonical(myDir / "response-recursive1.txt").wstring() + L"\""s);
+    #endif
+
+}
+
 TEST_CASE( "Trim in place" ) {
 
     std::string str = "help help";

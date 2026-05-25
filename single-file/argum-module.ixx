@@ -401,6 +401,7 @@ namespace Argum {
         static constexpr auto extraPositionalError()        { return pr ## "unexpected argument: {1}"; }\
         static constexpr auto validationError()             { return pr ## "invalid arguments: {1}"; }\
         static constexpr auto errorReadingResponseFile()    { return pr ## "error reading response file \"{1}\": {2}"; }\
+        static constexpr auto recursionInResponseFile()     { return pr ## "response file \"{1}\" is recursively referred from \"{2}\""; }\
         static constexpr auto option()                      { return pr ## "option"; }\
         static constexpr auto positionalArg()               { return pr ## "positional argument"; }\
         static constexpr auto usageStart()                  { return pr ## "Usage: "; }\
@@ -2994,14 +2995,13 @@ namespace Argum {
         struct Exception : public BasicParsingException<CharType> {
             ARGUM_IMPLEMENT_EXCEPTION(Exception, BasicParsingException<CharType>, Error::ResponseFileError)
 
-            Exception(const std::filesystem::path & filename_, std::error_code error_): 
+            Exception(const std::filesystem::path & filename, std::error_code error):
                 BasicParsingException<CharType>(ErrorCode,
-                                                format(Messages<CharType>::errorReadingResponseFile(), filename_.native(), error_.message())),
-                filename(filename_),
-                error(error_) {
+                                                format(Messages<CharType>::errorReadingResponseFile(), filename.native(), error.message())) {
             }
-            std::filesystem::path filename;
-            std::error_code error;
+            Exception(std::basic_string<CharType> message): 
+                BasicParsingException<CharType>(ErrorCode, std::move(message)) {
+            }
         };
 
     public:
@@ -3038,7 +3038,7 @@ namespace Argum {
             requires(std::is_invocable_v<decltype(splitter), StringType &&, std::back_insert_iterator<std::vector<StringType>>>) {
             
             std::vector<StringType> ret;
-            std::stack<StackEntry> stack;
+            InclusionStack stack;
 
             for(StringViewType arg: args) {
 
@@ -3046,7 +3046,7 @@ namespace Argum {
 
                 while(!stack.empty()) {
 
-                    auto & entry = stack.top();
+                    auto entry = stack.top();
                     if (entry.current == entry.items.end()) {
                         stack.pop();
                         continue;
@@ -3058,14 +3058,53 @@ namespace Argum {
             return ret;
         }
     private:
-        struct StackEntry {
-            std::vector<StringType> items;
-            typename std::vector<StringType>::const_iterator current;
+        class InclusionStack {
+        public:
+            struct Value {
+                const std::vector<StringType> & items;
+                typename std::vector<StringType>::const_iterator & current;
+            };
+        private:
+            struct Entry {
+                std::vector<StringType> items;
+                typename std::vector<StringType>::const_iterator current;
+                std::set<std::filesystem::path>::const_iterator filename;
+            };
+        public:
+            bool empty() const 
+                { return m_stack.empty(); }
+
+            Value top() {
+                auto & entry = m_stack.top();
+                return {entry.items, entry.current};
+            }
+            const std::filesystem::path & top_filename() const 
+                { return *m_stack.top().filename; }
+            
+            bool hasFilename(const std::filesystem::path & filename) const {
+                return m_files.find(filename) != m_files.end();
+            }
+
+            void push(std::filesystem::path && filename, std::vector<StringType> && items) {
+                auto name_it = m_files.emplace(std::move(filename)).first;
+                Entry nextEntry;
+                nextEntry.items = std::move(items);
+                nextEntry.current = nextEntry.items.cbegin();
+                nextEntry.filename = name_it;
+                m_stack.emplace(std::move(nextEntry));
+            }
+            void pop() {
+                m_files.erase(m_stack.top().filename);
+                m_stack.pop();
+            }
+        private:
+            std::stack<Entry> m_stack;
+            std::set<std::filesystem::path> m_files;
         };
 
         template<class Splitter>
         auto handleArg(StringViewType arg, std::vector<StringType> & dest, 
-                       std::stack<StackEntry> & stack, 
+                       InclusionStack & stack,
                        Splitter && splitter) -> ARGUM_EXPECTED(CharType, void) {
 
             auto foundIt = std::find_if(this->m_prefixes.begin(), this->m_prefixes.end(), [arg](const StringViewType & prefix) {
@@ -3073,11 +3112,12 @@ namespace Argum {
             });
 
             if (foundIt != this->m_prefixes.end()) {
-                auto filename = arg.substr(foundIt->size());
-                StackEntry nextEntry;
-                ARGUM_PROPAGATE_ERROR(this->readResponseFile(filename, nextEntry.items, std::forward<Splitter>(splitter)));
-                nextEntry.current = nextEntry.items.cbegin();
-                stack.emplace(std::move(nextEntry));
+                std::filesystem::path filename = arg.substr(foundIt->size());
+                if (stack.hasFilename(filename))
+                    ARGUM_THROW(Exception, format(Messages<CharType>::recursionInResponseFile(), filename.native(), stack.top_filename()));
+                std::vector<StringType> items;
+                ARGUM_PROPAGATE_ERROR(this->readResponseFile(filename, items, std::forward<Splitter>(splitter)));
+                stack.push(std::move(filename), std::move(items));
 
             } else {
                 dest.emplace_back(arg);
@@ -3086,10 +3126,9 @@ namespace Argum {
         }
     
         template<class Splitter>
-        static auto readResponseFile(StringViewType filename, std::vector<StringType> & dest, 
+        static auto readResponseFile(const std::filesystem::path & path, std::vector<StringType> & dest, 
                                      Splitter && splitter) -> ARGUM_EXPECTED(CharType, void){
 
-            std::filesystem::path path(filename);
             std::error_code error;
             SimpleFile file(path, "r", error);
             if (!file)
