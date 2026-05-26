@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+## [2.10] - 2026-05-25
+
 ### Fixed
 - Typo in ambiguous option error message
 - `formatHelp` is now `const` as it should have been
@@ -156,3 +158,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 [2.7]: https://github.com/gershnik/argum/releases/v2.7
 [2.8]: https://github.com/gershnik/argum/releases/v2.8
 [2.9]: https://github.com/gershnik/argum/releases/v2.9
+[2.10]: https://github.com/gershnik/argum/releases/v2.10
