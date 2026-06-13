@@ -35,7 +35,7 @@ jobs:
             "26.3": 'macos-26',
           }
 
-          win_paltforms = ["x64", "Win32"]
+          win_platforms = ["x64", "Win32"]
           win_clang_archs = ["x64", "x86"]
 
           gcc_map = {
@@ -71,7 +71,7 @@ jobs:
           
           #windows amd
           for cxx_standard in cxx_standards:
-            for platform in win_paltforms:
+            for platform in win_platforms:
               hosts.append({'os': 'windows-latest', 'platform': platform, 'cxx_standard': cxx_standard, 'jobname': f'Windows - {platform} - C++{cxx_standard}'})
 
             for arch in win_clang_archs:
@@ -152,10 +152,11 @@ jobs:
 
         if [[ '${{ matrix.os }}' == windows-latest ]]; then
             if [[ '${{ matrix.compiler }}' != '' ]]; then
+                VSROOT=`"/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -property installationPath`
                 if [[ '${{ matrix.arch }}' == "x64" ]]; then
-                    VCPREFIX="C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\VC\\Tools\\Llvm\\x64\\bin"
+                    VCPREFIX="$VSROOT\\VC\\Tools\\Llvm\\x64\\bin"
                 else
-                    VCPREFIX="C:\\Program Files\\Microsoft Visual Studio\\2022\\Enterprise\\VC\\Tools\\Llvm\\bin"
+                    VCPREFIX="$VSROOT\\VC\\Tools\\Llvm\\bin"
                 fi
                 echo "CC=$VCPREFIX\\${{ matrix.compiler }}" >> $GITHUB_ENV
                 echo "CXX=$VCPREFIX\\${{ matrix.compiler }}" >> $GITHUB_ENV
@@ -178,9 +179,13 @@ jobs:
       run: |
         cmake $CMAKE_GENERATOR -S . -B out $CMAKE_ARGS -DCMAKE_BUILD_TYPE=Release
 
-    - name: Build and Test
+    - name: Build
       shell: bash
-      run: cmake --build out --config Release --target run-test samples
+      run: cmake --build out --config Release --target tests samples
+
+    - name: Test
+      shell: bash
+      run: ctest --test-dir build -C Release --output-on-failure -VV
 
   container:
     needs: define-matrix
@@ -210,10 +215,14 @@ jobs:
         export EXTRA_FLAGS="-DCMAKE_CXX_STANDARD=${{ matrix.cxx_standard }} -DCMAKE_CXX_STANDARD_REQUIRED=ON"
         cmake -S . -B out $EXTRA_FLAGS -DCMAKE_BUILD_TYPE=Release
   
-    - name: Build and Test
+    - name: Build
       shell: bash
       run: |
-        cmake --build out --config Release --target run-test samples
+        cmake --build out --config Release --target tests samples
+
+    - name: Test
+      shell: bash
+      run: ctest --test-dir build -C Release --output-on-failure -VV
   
   android:
     runs-on: ubuntu-latest
@@ -269,8 +278,11 @@ jobs:
             echo "::group::Configure"
             cmake -S . -B out -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_TOOLCHAIN_FILE:FILEPATH=$ANDROID_SDK_ROOT/ndk/${{ matrix.version }}/build/cmake/android.toolchain.cmake -DANDROID_ABI:STRING=${{ matrix.arch }} -DANDROID_PLATFORM:STRING=${{ matrix.api }} -DANDROID_STL:STRING=c++_static
             echo "::endgroup::"
-            echo "::group::Build and Test"
-            cmake --build out --config Release --target run-test samples
+            echo "::group::Build"
+            cmake --build out --config Release --target tests samples
+            echo "::endgroup::"
+            echo "::group::Test"
+            ctest --test-dir build -C Release --output-on-failure -VV
             echo "::endgroup::"
 
     

@@ -8,7 +8,7 @@
 include(FetchContent)
 
 FetchContent_Declare(doctest
-    URL  https://raw.githubusercontent.com/doctest/doctest/v2.4.11/doctest/doctest.h
+    URL  https://raw.githubusercontent.com/doctest/doctest/v2.5.2/doctest/doctest.h
     DOWNLOAD_NO_EXTRACT TRUE
     SOURCE_DIR downloaded/doctest
 )
@@ -38,11 +38,14 @@ function(configure_test name)
             $<$<CXX_COMPILER_ID:AppleClang>:-Wall -Wextra -Wpedantic 
                 -Wno-gnu-zero-variadic-macro-arguments #Clang bug - this is not an issue in C++20
             > 
+            $<$<CXX_COMPILER_ID:AppleClang>:-fprofile-instr-generate -fcoverage-mapping>
             
             $<$<CXX_COMPILER_ID:GNU>:-Wall -Wextra -Wpedantic
                 -Wno-unknown-pragmas  #the whole point of pragmas it to be potentially unknown!
             >
-            $<$<CXX_COMPILER_ID:MSVC>:/utf-8 /W4 /WX>
+            $<$<CXX_COMPILER_ID:MSVC>:/utf-8
+                /wd5285 #cannot declare a specialization for 'std::tuple' (in doctest)
+            >
     )
 
     if ("${CMAKE_CXX_COMPILER_FRONTEND_VARIANT}" STREQUAL "MSVC")
@@ -56,6 +59,12 @@ function(configure_test name)
             $<$<CXX_COMPILER_ID:Clang>:-Wall;-Wextra;-pedantic>
         )
     endif()
+
+    target_link_options(${name}
+    PRIVATE
+        $<$<CXX_COMPILER_ID:AppleClang>:-fprofile-instr-generate -fcoverage-mapping>
+)
+
 
     target_include_directories(${name} 
     PRIVATE
@@ -90,18 +99,12 @@ endfunction(configure_test name)
 
 
 
-add_executable(test EXCLUDE_FROM_ALL)
-configure_test(test)
+add_executable(test_normal)
+configure_test(test_normal)
 
-target_compile_options(test
+target_compile_options(test_normal
     PRIVATE
-        $<$<CXX_COMPILER_ID:AppleClang>:-fprofile-instr-generate -fcoverage-mapping>
         $<$<CXX_COMPILER_ID:MSVC>:/EHsc>
-)
-
-target_link_options(test
-    PRIVATE
-        $<$<CXX_COMPILER_ID:AppleClang>:-fprofile-instr-generate -fcoverage-mapping>
 )
 
 add_executable(test_expected EXCLUDE_FROM_ALL)
@@ -144,9 +147,10 @@ else()
     )
 endif()
 
-
-set(TEST_COMMAND "")
-set(TEST_DEPS "")
+add_custom_target(tests
+    DEPENDS test_normal test_expected test_nothrow
+    ${TEST_COMMAND}
+)
 
 if (${CMAKE_SYSTEM_NAME} STREQUAL Android)
     set(ANDROID_TEST_DIR /data/local/tmp/sys_string_test)
@@ -158,12 +162,18 @@ if (${CMAKE_SYSTEM_NAME} STREQUAL Android)
     else()
         set(ANDROID_LD_LIBRARY_PATH /apex/com.android.art/lib64:/apex/com.android.runtime/lib64)
     endif()
+endif()
 
-    set(ANDROID_EXECUTABLES
-        test
-        test_expected
-        test_nothrow
-    )
+set(TEST_SRCIPT 
+"
+cmake_path(GET EXECUTABLE FILENAME exefilename)
+
+macro(run)
+    execute_process(COMMAND \${ARGV} COMMAND_ERROR_IS_FATAL ANY)
+endmacro()
+")
+
+if (${CMAKE_SYSTEM_NAME} STREQUAL Android)
     set(ANDROID_ARTIFACTS 
 
         ${CMAKE_CURRENT_LIST_DIR}/response.txt
@@ -172,49 +182,53 @@ if (${CMAKE_SYSTEM_NAME} STREQUAL Android)
         ${CMAKE_CURRENT_LIST_DIR}/response-recursive1.txt
     )
 
-    list(APPEND TEST_COMMAND COMMAND ${ADB} shell mkdir -p ${ANDROID_TEST_DIR}/data)
-    foreach(artifact ${ANDROID_EXECUTABLES})
-        list(APPEND TEST_COMMAND COMMAND ${ADB} push ${artifact} ${ANDROID_TEST_DIR})
-    endforeach()
+    string(APPEND TEST_SRCIPT "
+run(${ADB} shell mkdir -p ${ANDROID_TEST_DIR}/data)
+run(${ADB} push \${EXECUTABLE} ${ANDROID_TEST_DIR})
+")
+
     foreach(artifact ${ANDROID_ARTIFACTS})
-        list(APPEND TEST_COMMAND COMMAND ${ADB} push ${artifact} ${ANDROID_TEST_DIR}/data)
+        string(APPEND TEST_SRCIPT "run(${ADB} push ${artifact} ${ANDROID_TEST_DIR}/data)\n")
     endforeach()
     
-    list(APPEND TEST_COMMAND COMMAND ${ADB} shell \"cd ${ANDROID_TEST_DIR} && LD_LIBRARY_PATH=${ANDROID_LD_LIBRARY_PATH} ./test\")
-    list(APPEND TEST_COMMAND COMMAND ${ADB} shell \"cd ${ANDROID_TEST_DIR} && LD_LIBRARY_PATH=${ANDROID_LD_LIBRARY_PATH} ./test_expected\")
-    list(APPEND TEST_COMMAND COMMAND ${ADB} shell \"cd ${ANDROID_TEST_DIR} && LD_LIBRARY_PATH=${ANDROID_LD_LIBRARY_PATH} ./test_nothrow\")
+    string(APPEND TEST_SRCIPT "run(${ADB} shell \"cd ${ANDROID_TEST_DIR} && LD_LIBRARY_PATH=${ANDROID_LD_LIBRARY_PATH} ./\${exefilename} -ni -fc\")\n")
 elseif(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
-    list(APPEND TEST_COMMAND COMMAND ${CMAKE_COMMAND} -E env LLVM_PROFILE_FILE=$<TARGET_FILE_DIR:test>/test.profraw $<TARGET_FILE:test>)
-    list(APPEND TEST_COMMAND COMMAND xcrun llvm-profdata merge -sparse $<TARGET_FILE_DIR:test>/test.profraw -o $<TARGET_FILE_DIR:test>/test.profdata)
-    list(APPEND TEST_COMMAND COMMAND xcrun llvm-cov show -format=html 
-                -Xdemangler=c++filt -Xdemangler -n
-                -show-regions=1
-                -show-instantiations=0
-                #-show-branches=count
-                #-show-instantiation-summary=1
-                -ignore-filename-regex=test/.\\*
-                -output-dir=${CMAKE_CURRENT_BINARY_DIR}/coverage 
-                -instr-profile=$<TARGET_FILE_DIR:test>/test.profdata 
-                $<TARGET_FILE:test>)
-    list(APPEND TEST_COMMAND COMMAND test_expected)
-    list(APPEND TEST_COMMAND COMMAND test_nothrow)
+    string(APPEND TEST_SRCIPT "
+run(${CMAKE_COMMAND} -E env LLVM_PROFILE_FILE=${CMAKE_CURRENT_BINARY_DIR}/coverage/\${exefilename}.profraw \${EXECUTABLE} -ni -fc)
+run(xcrun llvm-profdata merge -sparse ${CMAKE_CURRENT_BINARY_DIR}/coverage/\${exefilename}.profraw -o ${CMAKE_CURRENT_BINARY_DIR}/coverage/\${exefilename}.profdata)
+run(xcrun llvm-cov show -format=html 
+            -Xdemangler=c++filt -Xdemangler -n
+            -show-regions=1
+            -show-instantiations=0
+            #-show-branches=count
+            #-show-instantiation-summary=1
+            -ignore-filename-regex=test/.\\*
+            -output-dir=${CMAKE_CURRENT_BINARY_DIR}/coverage/output/\${exefilename}
+            -instr-profile=${CMAKE_CURRENT_BINARY_DIR}/coverage/\${exefilename}.profdata 
+            \${EXECUTABLE})
+")
 else()
-    list(APPEND TEST_COMMAND COMMAND test)
-    list(APPEND TEST_COMMAND COMMAND test_expected)
-    list(APPEND TEST_COMMAND COMMAND test_nothrow)
+    string(APPEND TEST_SRCIPT "
+run(\${EXECUTABLE} -ni -fc)
+")
 endif()
 
-list(APPEND TEST_DEPS test test_expected test_nothrow)
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/run-test.cmake ${TEST_SRCIPT})
 
-add_custom_target(run-test 
-    DEPENDS ${TEST_DEPS}
-    ${TEST_COMMAND}
-)
+foreach(suffix normal expected nothrow)
 
-if (TARGET amalgamate)
+    add_test(
+        NAME "test-${suffix}"
+        COMMAND ${CMAKE_COMMAND} 
+            -DEXECUTABLE=$<TARGET_FILE:test_${suffix}>
+            -P ${CMAKE_CURRENT_BINARY_DIR}/run-test.cmake
+    )
 
-    add_dependencies(test amalgamate)
-    add_dependencies(test_expected amalgamate)
-    add_dependencies(test_nothrow amalgamate)
+    if (TARGET amalgamate)
+        add_dependencies(test_${suffix} amalgamate)
+    endif()
+    
+endforeach()
 
-endif()
+
+

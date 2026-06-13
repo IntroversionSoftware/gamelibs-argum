@@ -9,13 +9,18 @@ include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
 install(TARGETS argum EXPORT argum FILE_SET HEADERS DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(EXPORT argum NAMESPACE argum:: FILE argum-exports.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/argum)
+install(EXPORT argum NAMESPACE argum:: FILE argum-exports.cmake DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/argum)
+
+# Clean the old CMAKE_INSTALL_LIBDIR location where things were previously put
+# on older versions
+install(CODE "file(REMOVE_RECURSE \"\$ENV{DESTDIR}\${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/argum\")")
+
 
 configure_package_config_file(
         ${CMAKE_CURRENT_LIST_DIR}/argum-config.cmake.in
         ${CMAKE_CURRENT_BINARY_DIR}/argum-config.cmake
     INSTALL_DESTINATION
-        ${CMAKE_INSTALL_LIBDIR}/argum
+        ${CMAKE_INSTALL_DATAROOTDIR}/argum
 )
 
 write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/argum-config-version.cmake
@@ -28,7 +33,7 @@ install(
         ${CMAKE_CURRENT_BINARY_DIR}/argum-config.cmake
         ${CMAKE_CURRENT_BINARY_DIR}/argum-config-version.cmake
     DESTINATION
-        ${CMAKE_INSTALL_LIBDIR}/argum
+        ${CMAKE_INSTALL_DATAROOTDIR}/argum
 )
 
 file(RELATIVE_PATH FROM_PCFILEDIR_TO_PREFIX ${CMAKE_INSTALL_FULL_DATAROOTDIR}/argum ${CMAKE_INSTALL_PREFIX})

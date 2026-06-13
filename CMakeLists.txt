@@ -12,9 +12,14 @@ if (NOT ARGUM_VERSION)
 endif()
 string(STRIP ${ARGUM_VERSION} ARGUM_VERSION)
 
-option(ARGUM_NO_TESTS "suppress test targets" OFF)
-
 project(argum VERSION ${ARGUM_VERSION} LANGUAGES CXX)
+
+option(BUILD_TESTING "Enable testing" ${PROJECT_IS_TOP_LEVEL})
+if (BUILD_TESTING)
+    option(ARGUM_NO_TESTS "(deprecated) disables testing" OFF)
+else()
+    option(ARGUM_NO_TESTS "(deprecated) disables testing" ON)
+endif()
 
 add_library(argum INTERFACE)
 
@@ -80,9 +85,10 @@ if (PROJECT_IS_TOP_LEVEL)
     include(cmake/install.cmake)
     include(cmake/amalgamate.cmake)
 
-    if (NOT ARGUM_NO_TESTS)
-        include(test/test.cmake)
-        include(samples/samples.cmake)
-    endif()
+endif()
 
+if (NOT ARGUM_NO_TESTS)
+    enable_testing()
+    include(test/test.cmake)
+    include(samples/samples.cmake)
 endif()
