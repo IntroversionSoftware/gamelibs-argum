@@ -185,7 +185,7 @@ jobs:
 
     - name: Test
       shell: bash
-      run: ctest --test-dir build -C Release --output-on-failure -VV
+      run: ctest --test-dir out -C Release --output-on-failure -VV
 
   container:
     needs: define-matrix
@@ -222,7 +222,7 @@ jobs:
 
     - name: Test
       shell: bash
-      run: ctest --test-dir build -C Release --output-on-failure -VV
+      run: ctest --test-dir out -C Release --output-on-failure -VV
   
   android:
     runs-on: ubuntu-latest
@@ -282,7 +282,7 @@ jobs:
             cmake --build out --config Release --target tests samples
             echo "::endgroup::"
             echo "::group::Test"
-            ctest --test-dir build -C Release --output-on-failure -VV
+            ctest --test-dir out -C Release --output-on-failure -VV
             echo "::endgroup::"
 
     
