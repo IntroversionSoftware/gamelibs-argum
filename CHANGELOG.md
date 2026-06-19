@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+## [2.11] - 2026-06-19
+
 ### Changed
 - Building tests is now gated behind `-DBUILD_TESTING=ON`.
 - Build now supports `ctest`
@@ -168,3 +170,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 [2.8]: https://github.com/gershnik/argum/releases/v2.8
 [2.9]: https://github.com/gershnik/argum/releases/v2.9
 [2.10]: https://github.com/gershnik/argum/releases/v2.10
+[2.11]: https://github.com/gershnik/argum/releases/v2.11
