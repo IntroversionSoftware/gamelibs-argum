@@ -5,11 +5,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ## Unreleased
 
+### Changed
+- Usage formatting of options now uses more concise format: `--long, -s ARG`, similar to Python 3.14
+
 ## [2.11] - 2026-06-19
 
 ### Changed
 - Building tests is now gated behind `-DBUILD_TESTING=ON`.
-- Build now supports `ctest`
+- Build now supports `ctest`.
 
 ### Fixed
 - CMake install now puts the *.cmake files and .cppm module under `share/argum` rather than `/lib/{.../}argum` as it

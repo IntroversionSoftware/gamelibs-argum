@@ -3912,7 +3912,8 @@ namespace Argum {
             auto handleName = [&](const StringType & name) {
                 auto isLong = parser.isOptionNameLong(name);
                 StringType ret = isLong ? colorizer.longOption(name) : colorizer.shortOption(name);
-                ret += this->formatArgSyntax(isLong, false, colorizer);
+                if (this->m_requireAttachedArgument)
+                    ret += this->formatArgSyntax(isLong, false, colorizer);
                 return ret;
             };
 
@@ -3925,6 +3926,8 @@ namespace Argum {
             std::for_each(first, last, [&](const auto & name) {
                 ret.append(Messages::listJoiner()).append(handleName(name));
             });
+            if (!this->m_requireAttachedArgument)
+                ret += this->formatArgSyntax(/*forLongName - doesn't matter=*/false, false, colorizer);
 
             return ret;
         }

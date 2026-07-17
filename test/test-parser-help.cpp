@@ -118,14 +118,14 @@ TEST_CASE( "argument help aligns when options are longer" ) {
     CHECK(parser.formatHelp("PROG") == R"__(Usage: PROG [-v] [--name ARG] [bob [bob bob bob bob bob bob bob bob bob bob bob bob bob bob bob bob bob bob bob bob bob bob bob bob]] fob
 
 positional arguments:
-  bob                 hohahaha
-  fob                 ghakl
-                      jdks
+  bob             hohahaha
+  fob             ghakl
+                  jdks
 
 options:
-  -v                  xcbfdjd
-  --name ARG, -n ARG  name
-                      help
+  -v              xcbfdjd
+  --name, -n ARG  name
+                  help
 
 )__");
 
