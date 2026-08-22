@@ -44,14 +44,15 @@
 
 #define ARGUM_INVALID_ARGUMENT(message) ::Argum::terminateApplication(message)
 
-
-#if defined(__GNUC__)
-    #ifndef __EXCEPTIONS
-        #define ARGUM_NO_THROW
-    #endif
-#elif defined(_MSC_VER)
-    #if !defined(_CPPUNWIND) || _HAS_EXCEPTIONS == 0
-        #define ARGUM_NO_THROW
+#ifndef ARGUM_NO_THROW
+    #if defined(__GNUC__)
+        #ifndef __EXCEPTIONS
+            #define ARGUM_NO_THROW
+        #endif
+    #elif defined(_MSC_VER)
+        #if !defined(_CPPUNWIND) || _HAS_EXCEPTIONS == 0
+            #define ARGUM_NO_THROW
+        #endif
     #endif
 #endif
 
